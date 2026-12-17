@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive Folder Copier - Working Version</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        header {
+            background: linear-gradient(90deg, #4285F4 0%, #34A853 100%);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .step {
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 12px;
+            background-color: #f8f9fa;
+            border-left: 5px solid #4285F4;
+            transition: all 0.3s;
+        }
+
+        .step.active {
+            background-color: #e8f0fe;
+            border-left: 5px solid #34A853;
+        }
+
+        .step h3 {
+            color: #4285F4;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step.active h3 {
+            color: #34A853;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            background-color: #4285F4;
+            color: white;
+            border-radius: 50%;
+            font-weight: bold;
+        }
+
+        .step.active .step-number {
+            background-color: #34A853;
+        }
+
+        .url-input-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .url-input-container label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .url-input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #4285F4;
+        }
+
+        .url-example {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background-color: #4285F4;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #3367d6;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background-color: #34A853;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #2e8b47;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background-color: #FBBC05;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #E6A800;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .auth-section {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid #34A853;
+        }
+
+        .status-container {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 12px;
+            background-color: #f8f9fa;
+            display: none;
+        }
+
+        .status-container.active {
+            display: block;
+        }
+
+        .status-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .status-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #34A853, #4285F4);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #e8f5e9;
+            margin-bottom: 15px;
+            border-left: 5px solid #34A853;
+        }
+
+        .status-message.error {
+            background-color: #ffebee;
+            border-left-color: #ea4335;
+        }
+
+        .status-message.warning {
+            background-color: #fff8e1;
+            border-left-color: #FBBC05;
+        }
+
+        .status-details {
+            font-size: 0.95rem;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .folder-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f1f8ff;
+            border-radius: 8px;
+        }
+
+        .folder-icon {
+            font-size: 2rem;
+            color: #4285F4;
+        }
+
+        .folder-details h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .folder-details p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .g_id_signin {
+            margin: 10px auto !important;
+        }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+
+        .instructions {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f0f7ff;
+            border-radius: 12px;
+        }
+
+        .drive-access-section {
+            text-align: center;
+            padding: 20px;
+            background-color: #fff8e1;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 2px dashed #FBBC05;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin-top: 10px;
+            }
+            
+            .url-input-wrapper {
+                flex-direction: column;
+            }
+            
+            header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fab fa-google-drive"></i> Drive Folder Copier</h1>
+            <p>Copy Google Drive folders to your account</p>
+        </header>
+        
+        <div class="content">
+            <!-- Step 1: Authentication -->
+            <div class="step active" id="step1">
+                <h3><span class="step-number">1</span> Sign in with Google</h3>
+                <div class="auth-section">
+                    <div id="userInfo" class="hidden">
+                        <div class="user-info">
+                            <img id="userAvatar" class="user-avatar" src="" alt="User Avatar">
+                            <div>
+                                <div id="userName" style="font-weight: 600;"></div>
+                                <div id="userEmail" style="font-size: 0.9rem;"></div>
+                            </div>
+                        </div>
+                        <button id="signOutBtn" class="btn btn-primary">
+                            <i class="fas fa-sign-out-alt"></i> Sign Out
+                        </button>
+                    </div>
+                    <div id="signInSection">
+                        <!-- Google Sign In Button -->
+                        <div id="g_id_onload"
+                            data-client_id="372682432625-2u100ormgf9hvf6dmb6pguv87eu7i2c3.apps.googleusercontent.com"
+                            data-context="signin"
+                            data-ux_mode="popup"
+                            data-callback="handleCredentialResponse"
+                            data-auto_prompt="false">
+                        </div>
+                        <div class="g_id_signin"
+                            data-type="standard"
+                            data-shape="rectangular"
+                            data-theme="filled_blue"
+                            data-text="signin_with"
+                            data-size="large"
+                            data-logo_alignment="left">
+                        </div>
+                        <p style="margin-top: 15px; color: #666;">You need to sign in to copy folders to your Drive</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Drive Access Section (Initially hidden) -->
+            <div id="driveAccessSection" class="drive-access-section hidden">
+                <h3 style="color: #FBBC05; margin-bottom: 15px;">
+                    <i class="fas fa-lock"></i> Additional Permission Required
+                </h3>
+                <p style="margin-bottom: 15px;">
+                    To copy folders, we need your permission to access Google Drive.
+                </p>
+                <button id="grantDriveAccessBtn" class="btn btn-warning">
+                    <i class="fas fa-lock-open"></i> Grant Drive Access
+                </button>
+                <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                    You'll be redirected to Google to grant permission, then automatically brought back here.
+                </p>
+            </div>
+            
+            <!-- Step 2: Enter Folder URL -->
+            <div class="step" id="step2">
+                <h3><span class="step-number">2</span> Enter Google Drive Folder Link</h3>
+                <div class="url-input-container">
+                    <label for="folderUrl">Folder URL</label>
+                    <div class="url-input-wrapper">
+                        <input type="text" id="folderUrl" class="url-input" placeholder="https://drive.google.com/drive/folders/1AbCxYz...">
+                        <button id="checkFolderBtn" class="btn btn-primary" disabled>
+                            <i class="fas fa-search"></i> Check Folder
+                        </button>
+                    </div>
+                    <div class="url-example">
+                        Example: https://drive.google.com/drive/folders/1A2b3C4d5E6f7G8h9I0j
+                    </div>
+                </div>
+                
+                <div id="folderInfo" class="folder-info hidden">
+                    <div class="folder-icon">
+                        <i class="fas fa-folder"></i>
+                    </div>
+                    <div class="folder-details">
+                        <h4 id="folderName">Folder Name</h4>
+                        <p id="folderDetails">Contains 5 files, 2 subfolders</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Step 3: Copy Folder -->
+            <div class="step" id="step3">
+                <h3><span class="step-number">3</span> Copy to Your Drive</h3>
+                <div style="text-align: center;">
+                    <button id="copyFolderBtn" class="btn btn-success" disabled style="padding: 16px 30px; font-size: 1.1rem;">
+                        <i class="fas fa-copy"></i> Copy Folder to My Drive
+                    </button>
+                    <p style="margin-top: 15px; color: #666;">This will create a copy of the folder in your Google Drive</p>
+                </div>
+            </div>
+            
+            <!-- Status Container -->
+            <div id="statusContainer" class="status-container">
+                <div class="status-header">
+                    <div class="status-title">Copying Folder</div>
+                    <div id="statusPercentage">0%</div>
+                </div>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <div id="statusMessage" class="status-message">
+                    Preparing to copy folder...
+                </div>
+                <div id="statusDetails" class="status-details">
+                    Status will appear here...
+                </div>
+            </div>
+            
+            <!-- Instructions -->
+            <div class="instructions">
+                <h3><i class="fas fa-info-circle"></i> How it works</h3>
+                <ol style="margin-left: 20px; line-height: 1.6;">
+                    <li>Sign in with your Google account</li>
+                    <li>Grant Drive access permission (one-time)</li>
+                    <li>Paste the Google Drive folder link you want to copy</li>
+                    <li>Click "Check Folder" to verify it's accessible</li>
+                    <li>Click "Copy Folder to My Drive" to start copying</li>
+                    <li>The folder and all its contents will be duplicated to your Drive</li>
+                </ol>
+                <p style="margin-top: 10px; font-style: italic;">
+                    <strong>Note:</strong> All copying happens on Google's servers - no files are downloaded to your computer.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>This tool uses the Google Drive API to copy folders. Your data is never stored on our servers.</p>
+        <p>© 2024 Drive Folder Copier</p>
+    </footer>
+
+    <script>
+        // ============================================
+        // CONFIGURATION
+        // ============================================
+        const CLIENT_ID = '372682432625-2u100ormgf9hvf6dmb6pguv87eu7i2c3.apps.googleusercontent.com';
+        const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
+        
+        // ============================================
+        // DOM ELEMENTS
+        // ============================================
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+        const signInSection = document.getElementById('signInSection');
+        const userInfo = document.getElementById('userInfo');
+        const userName = document.getElementById('userName');
+        const userEmail = document.getElementById('userEmail');
+        const userAvatar = document.getElementById('userAvatar');
+        const signOutBtn = document.getElementById('signOutBtn');
+        const driveAccessSection = document.getElementById('driveAccessSection');
+        const grantDriveAccessBtn = document.getElementById('grantDriveAccessBtn');
+        const folderUrlInput = document.getElementById('folderUrl');
+        const checkFolderBtn = document.getElementById('checkFolderBtn');
+        const copyFolderBtn = document.getElementById('copyFolderBtn');
+        const folderInfo = document.getElementById('folderInfo');
+        const folderName = document.getElementById('folderName');
+        const folderDetails = document.getElementById('folderDetails');
+        const statusContainer = document.getElementById('statusContainer');
+        const progressFill = document.getElementById('progressFill');
+        const statusPercentage = document.getElementById('statusPercentage');
+        const statusMessage = document.getElementById('statusMessage');
+        const statusDetails = document.getElementById('statusDetails');
+        
+        // ============================================
+        // STATE VARIABLES
+        // ============================================
+        let accessToken = null;
+        let currentFolderId = null;
+        let currentFolderInfo = null;
+        let driveAccessToken = null;
+        
+        // ============================================
+        // GOOGLE SIGN-IN HANDLER
+        // ============================================
+        function handleCredentialResponse(response) {
+            console.log('Google Sign-In Successful');
+            
+            // Decode JWT to get user info
+            const userData = decodeJWTResponse(response.credential);
+            
+            if (userData) {
+                // Store the ID token
+                accessToken = response.credential;
+                localStorage.setItem('google_id_token', accessToken);
+                
+                // Update UI with user info
+                updateUserInfo(userData);
+                
+                // Check if we already have Drive access
+                checkDriveAccess();
+            }
+        }
+        
+        // ============================================
+        // CHECK DRIVE ACCESS
+        // ============================================
+        function checkDriveAccess() {
+            const savedDriveToken = localStorage.getItem('drive_access_token');
+            
+            if (savedDriveToken && !isTokenExpired(savedDriveToken)) {
+                // We have a valid Drive token
+                driveAccessToken = savedDriveToken;
+                activateStep(2);
+                checkFolderBtn.disabled = false;
+                showStatus('Ready', 'You can now check and copy folders.', false);
+            } else {
+                // Need to get Drive access
+                driveAccessSection.classList.remove('hidden');
+                statusMessage.textContent = 'Additional Permission Required';
+                statusMessage.className = 'status-message warning';
+                statusDetails.innerHTML = 'Please click "Grant Drive Access" below to enable folder copying.';
+                statusContainer.classList.add('active');
+            }
+        }
+        
+        // ============================================
+        // GRANT DRIVE ACCESS BUTTON
+        // ============================================
+        grantDriveAccessBtn.addEventListener('click', () => {
+            grantDriveAccess();
+        });
+        
+        // ============================================
+        // GRANT DRIVE ACCESS
+        // ============================================
+        function grantDriveAccess() {
+            // Build the OAuth URL for Drive access
+            const authUrl = 'https://accounts.google.com/o/oauth2/auth?' +
+                'client_id=' + encodeURIComponent(CLIENT_ID) +
+                '&redirect_uri=' + encodeURIComponent(window.location.origin) +
+                '&response_type=token' +
+                '&scope=' + encodeURIComponent(DRIVE_SCOPE) +
+                '&include_granted_scopes=true' +
+                '&state=drive_access' +
+                '&prompt=consent';
+            
+            // Redirect to get Drive access
+            window.location.href = authUrl;
+        }
+        
+        // ============================================
+        // CHECK FOLDER
+        // ============================================
+        checkFolderBtn.addEventListener('click', async () => {
+            const url = folderUrlInput.value.trim();
+            if (!url) {
+                showError('Please enter a Google Drive folder URL');
+                return;
+            }
+            
+            const folderId = extractFolderId(url);
+            if (!folderId) {
+                showError('Invalid Google Drive folder URL. Please check the format.');
+                return;
+            }
+            
+            currentFolderId = folderId;
+            await getFolderInfo(folderId);
+        });
+        
+        // ============================================
+        // GET FOLDER INFORMATION
+        // ============================================
+        async function getFolderInfo(folderId) {
+            showStatus('Checking folder...', 'Retrieving folder information...');
+            updateProgress(10);
+            
+            try {
+                // Fetch folder details
+                const response = await fetch(
+                    `https://www.googleapis.com/drive/v3/files/${folderId}?fields=name,mimeType,owners`,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${driveAccessToken}`,
+                            'Accept': 'application/json'
+                        }
+                    }
+                );
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`API Error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
+                }
+                
+                const file = await response.json();
+                
+                if (file.mimeType !== 'application/vnd.google-apps.folder') {
+                    showError('The provided URL is not a folder. Please provide a Google Drive folder URL.');
+                    folderInfo.classList.add('hidden');
+                    copyFolderBtn.disabled = true;
+                    updateProgress(0);
+                    return;
+                }
+                
+                updateProgress(30);
+                
+                // Get folder contents
+                const contentsResponse = await fetch(
+                    `https://www.googleapis.com/drive/v3/files?q='${folderId}'%20in%20parents%20and%20trashed=false&pageSize=100&fields=files(id,name,mimeType)`,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${driveAccessToken}`,
+                            'Accept': 'application/json'
+                        }
+                    }
+                );
+                
+                if (!contentsResponse.ok) {
+                    throw new Error(`API Error: ${contentsResponse.status}`);
+                }
+                
+                const contentsData = await contentsResponse.json();
+                const files = contentsData.files || [];
+                const fileCount = files.filter(f => f.mimeType !== 'application/vnd.google-apps.folder').length;
+                const folderCount = files.filter(f => f.mimeType === 'application/vnd.google-apps.folder').length;
+                
+                // Update UI
+                folderName.textContent = file.name;
+                folderDetails.textContent = `Contains ${fileCount} files, ${folderCount} subfolders`;
+                folderInfo.classList.remove('hidden');
+                copyFolderBtn.disabled = false;
+                
+                // Store folder info
+                currentFolderInfo = {
+                    id: folderId,
+                    name: file.name,
+                    fileCount,
+                    folderCount,
+                    totalItems: fileCount + folderCount
+                };
+                
+                updateProgress(100);
+                activateStep(3);
+                showStatus('Folder ready', `"${file.name}" is ready to be copied. It contains ${fileCount} files and ${folderCount} subfolders.`, false);
+                
+                setTimeout(() => updateProgress(0), 2000);
+                
+            } catch (error) {
+                console.error('Error getting folder info:', error);
+                
+                if (error.message.includes('401') || error.message.includes('403')) {
+                    showError('Permission denied. Please click "Grant Drive Access" again.');
+                    // Clear expired token
+                    localStorage.removeItem('drive_access_token');
+                    driveAccessSection.classList.remove('hidden');
+                } else if (error.message.includes('404')) {
+                    showError('Folder not found. Please check: 1) The folder exists, 2) You have access to it, 3) The URL is correct.');
+                } else {
+                    showError('Failed to access folder: ' + error.message);
+                }
+                
+                folderInfo.classList.add('hidden');
+                copyFolderBtn.disabled = true;
+                checkFolderBtn.disabled = true;
+                updateProgress(0);
+            }
+        }
+        
+        // ============================================
+        // COPY FOLDER
+        // ============================================
+        copyFolderBtn.addEventListener('click', async () => {
+            if (!currentFolderId || !currentFolderInfo) {
+                showError('No folder selected. Please check a folder first.');
+                return;
+            }
+            
+            // Disable buttons during copy
+            copyFolderBtn.disabled = true;
+            checkFolderBtn.disabled = true;
+            
+            // Start copying
+            await copyFolderRecursive(currentFolderId, currentFolderInfo.name);
+        });
+        
+        // ============================================
+        // RECURSIVE FOLDER COPY
+        // ============================================
+        async function copyFolderRecursive(sourceFolderId, folderName, parentFolderId = null) {
+            showStatus('Creating folder...', `Creating "${folderName}" in your Drive...`);
+            updateProgress(10);
+            
+            try {
+                // Create folder
+                const folderMetadata = {
+                    name: `${folderName} (Copy)`,
+                    mimeType: 'application/vnd.google-apps.folder'
+                };
+                
+                if (parentFolderId) {
+                    folderMetadata.parents = [parentFolderId];
+                }
+                
+                const createResponse = await fetch('https://www.googleapis.com/drive/v3/files', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${driveAccessToken}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(folderMetadata)
+                });
+                
+                if (!createResponse.ok) {
+                    throw new Error(`Failed to create folder: ${createResponse.status}`);
+                }
+                
+                const newFolder = await createResponse.json();
+                const newFolderId = newFolder.id;
+                updateProgress(20);
+                
+                // Get folder contents
+                const contentsResponse = await fetch(
+                    `https://www.googleapis.com/drive/v3/files?q='${sourceFolderId}'%20in%20parents%20and%20trashed=false&pageSize=100&fields=files(id,name,mimeType)`,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${driveAccessToken}`,
+                            'Accept': 'application/json'
+                        }
+                    }
+                );
+                
+                if (!contentsResponse.ok) {
+                    throw new Error(`Failed to get folder contents: ${contentsResponse.status}`);
+                }
+                
+                const contentsData = await contentsResponse.json();
+                const items = contentsData.files || [];
+                const totalItems = items.length;
+                
+                if (totalItems === 0) {
+                    updateProgress(100);
+                    showStatus('Folder copied successfully!', `"${folderName}" has been copied to your Google Drive.`, false);
+                    copyFolderBtn.disabled = false;
+                    checkFolderBtn.disabled = false;
+                    copyFolderBtn.innerHTML = '<i class="fas fa-check"></i> Copy Complete!';
+                    return newFolderId;
+                }
+                
+                let processedItems = 0;
+                
+                // Process items
+                for (const item of items) {
+                    processedItems++;
+                    const progress = 20 + (processedItems / totalItems) * 70;
+                    updateProgress(progress);
+                    
+                    if (item.mimeType === 'application/vnd.google-apps.folder') {
+                        // Copy subfolder
+                        showStatus('Copying subfolder...', `Copying "${item.name}"... (${processedItems}/${totalItems})`);
+                        await copyFolderRecursive(item.id, item.name, newFolderId);
+                    } else {
+                        // Copy file
+                        showStatus('Copying files...', `Copying "${item.name}"... (${processedItems}/${totalItems})`);
+                        await copyFile(item.id, newFolderId);
+                    }
+                }
+                
+                updateProgress(100);
+                showStatus('Folder copied successfully!', `"${folderName}" and all its contents have been copied to your Google Drive.`, false);
+                copyFolderBtn.disabled = false;
+                checkFolderBtn.disabled = false;
+                copyFolderBtn.innerHTML = '<i class="fas fa-check"></i> Copy Complete!';
+                
+                return newFolderId;
+            } catch (error) {
+                console.error('Error copying folder:', error);
+                showError(`Failed to copy folder: ${error.message}`);
+                copyFolderBtn.disabled = false;
+                checkFolderBtn.disabled = false;
+                return null;
+            }
+        }
+        
+        // ============================================
+        // COPY FILE
+        // ============================================
+        async function copyFile(fileId, destinationFolderId) {
+            try {
+                // First get file info
+                const fileResponse = await fetch(
+                    `https://www.googleapis.com/drive/v3/files/${fileId}?fields=name,mimeType`,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${driveAccessToken}`,
+                            'Accept': 'application/json'
+                        }
+                    }
+                );
+                
+                if (!fileResponse.ok) {
+                    console.error('Failed to get file info:', fileResponse.status);
+                    return false;
+                }
+                
+                const file = await fileResponse.json();
+                
+                // Copy the file
+                const copyResponse = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/copy`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${driveAccessToken}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: file.name,
+                        parents: [destinationFolderId]
+                    })
+                });
+                
+                if (!copyResponse.ok) {
+                    console.error('Failed to copy file:', copyResponse.status);
+                    return false;
+                }
+                
+                return true;
+            } catch (error) {
+                console.error('Error copying file:', error);
+                return false;
+            }
+        }
+        
+        // ============================================
+        // HELPER FUNCTIONS
+        // ============================================
+        function decodeJWTResponse(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => 
+                    '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+                ).join(''));
+                
+                return JSON.parse(jsonPayload);
+            } catch (error) {
+                console.error('Error decoding JWT:', error);
+                return null;
+            }
+        }
+        
+        function extractFolderId(url) {
+            const patterns = [
+                /drive\.google\.com\/drive\/folders\/([a-zA-Z0-9_-]+)/,
+                /drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/,
+                /^([a-zA-Z0-9_-]+)$/
+            ];
+            
+            for (const pattern of patterns) {
+                const match = url.match(pattern);
+                if (match && match[1]) {
+                    return match[1];
+                }
+            }
+            
+            return null;
+        }
+        
+        function isTokenExpired(token) {
+            // Simple check - tokens typically expire in 1 hour
+            // We'll assume any token older than 50 minutes needs refresh
+            const tokenAge = localStorage.getItem('drive_token_timestamp');
+            if (!tokenAge) return true;
+            
+            const age = Date.now() - parseInt(tokenAge);
+            return age > 50 * 60 * 1000; // 50 minutes
+        }
+        
+        function updateUserInfo(userData) {
+            userName.textContent = userData.name;
+            userEmail.textContent = userData.email;
+            userAvatar.src = userData.picture;
+            signInSection.classList.add('hidden');
+            userInfo.classList.remove('hidden');
+        }
+        
+        function activateStep(stepNumber) {
+            // Reset all steps
+            step1.classList.remove('active');
+            step2.classList.remove('active');
+            step3.classList.remove('active');
+            
+            // Activate target step
+            if (stepNumber >= 1) step1.classList.add('active');
+            if (stepNumber >= 2) {
+                step2.classList.add('active');
+                driveAccessSection.classList.add('hidden');
+            }
+            if (stepNumber >= 3) step3.classList.add('active');
+        }
+        
+        function updateProgress(percentage) {
+            const percentValue = Math.min(100, Math.max(0, percentage));
+            progressFill.style.width = `${percentValue}%`;
+            statusPercentage.textContent = `${Math.round(percentValue)}%`;
+        }
+        
+        function showStatus(title, details, isProcessing = true) {
+            statusMessage.textContent = title;
+            statusDetails.textContent = details;
+            statusMessage.className = 'status-message';
+            statusContainer.classList.add('active');
+        }
+        
+        function showError(message) {
+            statusMessage.textContent = 'Error';
+            statusDetails.textContent = message;
+            statusMessage.className = 'status-message error';
+            statusContainer.classList.add('active');
+            updateProgress(0);
+        }
+        
+        // ============================================
+        // SIGN OUT HANDLER
+        // ============================================
+        signOutBtn.addEventListener('click', () => {
+            // Clear stored data
+            localStorage.removeItem('google_id_token');
+            localStorage.removeItem('drive_access_token');
+            localStorage.removeItem('drive_token_timestamp');
+            accessToken = null;
+            driveAccessToken = null;
+            currentFolderId = null;
+            currentFolderInfo = null;
+            
+            // Reset UI
+            signInSection.classList.remove('hidden');
+            userInfo.classList.add('hidden');
+            driveAccessSection.classList.add('hidden');
+            folderInfo.classList.add('hidden');
+            statusContainer.classList.remove('active');
+            folderUrlInput.value = '';
+            copyFolderBtn.disabled = true;
+            checkFolderBtn.disabled = true;
+            copyFolderBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Folder to My Drive';
+            
+            // Reset steps
+            activateStep(1);
+        });
+        
+        // ============================================
+        // CHECK FOR OAUTH REDIRECT ON PAGE LOAD
+        // ============================================
+        window.addEventListener('load', () => {
+            // Check if we're returning from OAuth redirect
+            const hash = window.location.hash.substring(1);
+            const params = new URLSearchParams(hash);
+            
+            if (params.has('access_token') && params.has('state') && params.get('state') === 'drive_access') {
+                // We have a Drive access token from redirect
+                driveAccessToken = params.get('access_token');
+                localStorage.setItem('drive_access_token', driveAccessToken);
+                localStorage.setItem('drive_token_timestamp', Date.now().toString());
+                
+                // Clear the URL hash
+                window.location.hash = '';
+                
+                // Check for existing user session
+                const savedIdToken = localStorage.getItem('google_id_token');
+                if (savedIdToken) {
+                    const userData = decodeJWTResponse(savedIdToken);
+                    if (userData && userData.email) {
+                        updateUserInfo(userData);
+                        activateStep(2);
+                        checkFolderBtn.disabled = false;
+                        showStatus('Drive access granted!', 'You can now check and copy folders.', false);
+                        return;
+                    }
+                }
+            }
+            
+            // Normal page load - check existing session
+            const savedIdToken = localStorage.getItem('google_id_token');
+            if (savedIdToken) {
+                const userData = decodeJWTResponse(savedIdToken);
+                if (userData && userData.email) {
+                    updateUserInfo(userData);
+                    checkDriveAccess();
+                }
+            }
+            
+            // Enable Enter key for folder URL
+            folderUrlInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !checkFolderBtn.disabled) {
+                    checkFolderBtn.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

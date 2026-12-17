@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://apis.google.com/js/api.js"></script>
+</head>
+<body>
+    <h1>Simple Google OAuth Test</h1>
+    <button onclick="initAuth()">Test Sign In</button>
+    <div id="result"></div>
+    
+    <script>
+        const CLIENT_ID = '372682432625-2u100ormgf9hvf6dmb6pguv87eu7i2c3.apps.googleusercontent.com';
+        const API_KEY = 'AIzaSyAX4HJ8wtNd9ocIjVCQ4zOAWFLp4VtDIuw';
+        
+        function initAuth() {
+            gapi.load('client:auth2', function() {
+                gapi.client.init({
+                    apiKey: API_KEY,
+                    clientId: CLIENT_ID,
+                    scope: 'https://www.googleapis.com/auth/drive',
+                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']
+                }).then(function() {
+                    document.getElementById('result').innerHTML = '✅ Google API initialized!';
+                    
+                    // Try to sign in
+                    return gapi.auth2.getAuthInstance().signIn();
+                }).then(function(user) {
+                    document.getElementById('result').innerHTML += 
+                        '<br>✅ Signed in as: ' + user.getBasicProfile().getEmail();
+                }).catch(function(error) {
+                    document.getElementById('result').innerHTML = 
+                        '❌ Error: ' + error.details || error.message;
+                    console.error('Full error:', error);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
